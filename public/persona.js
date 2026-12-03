@@ -1,7 +1,9 @@
+import { demoChat } from './demo-chat.js';
 import { initVoice } from './voice.js';
 import { initHome } from './home.js';
 
 const key = 'vitairos-m-persona-v1';
+const participationUrl = 'https://www.vitairos.com/vitairos-m/#participa';
 const byId = (id) => document.getElementById(id);
 const dayFormat = new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' });
 const localDay = new Intl.DateTimeFormat('sv-SE', {
@@ -129,6 +131,7 @@ function renderChat() {
   }));
   messages.scrollTop = messages.scrollHeight;
   byId('empty-chat').hidden = Boolean(conversation);
+  renderControls();
 }
 
 function renderHistory() {
@@ -206,12 +209,20 @@ function showView(moveFocus = false) {
 
 function renderControls() {
   const busy = waiting || voice.busy;
+  const continuing = activeChat()?.messages.some(({ role }) => role === 'assistant') ?? false;
   byId('message').disabled = busy;
+  byId('message').required = !continuing;
+  byId('message').placeholder = continuing ? 'Puedes continuar al sitio oficial' : 'Escribe una situación ficticia';
   byId('new-chat').disabled = busy;
-  byId('send-message').disabled = busy || !config?.ready;
-  byId('send-message').textContent = waiting ? 'Esperando respuesta…' : 'Enviar mensaje';
-  byId('external-consent').disabled = busy;
-  voice.lock(waiting);
+  byId('send-message').disabled = busy || (!continuing && !config?.ready);
+  byId('send-message').textContent = waiting ? 'Esperando respuesta…' : continuing ? 'Continuar al sitio oficial' : 'Enviar mensaje';
+  const needsConsent = !continuing && Boolean(config?.external && config.ready);
+  const consent = byId('external-consent');
+  consent.required = needsConsent;
+  consent.disabled = busy || !needsConsent;
+  byId('consent-label').hidden = !needsConsent;
+  byId('voice-panel').hidden = continuing || !config?.voiceReady;
+  voice.lock(waiting || continuing);
 }
 
 byId('emotion-value').addEventListener('input', renderEmotion);
@@ -249,8 +260,15 @@ byId('new-chat').addEventListener('click', () => {
 
 byId('chat-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (waiting || voice.busy || !config?.ready) return;
+  if (waiting || voice.busy) return;
   const input = byId('message');
+  const previous = activeChat();
+  if (previous?.messages.some(({ role }) => role === 'assistant')) {
+    input.value = '';
+    location.assign(participationUrl);
+    return;
+  }
+  if (!config?.ready) return;
   const content = input.value.trim();
   if (!content || content.length > input.maxLength) {
     byId('chat-error').textContent = content
@@ -261,16 +279,16 @@ byId('chat-form').addEventListener('submit', async (event) => {
     return;
   }
   const externalConsent = byId('external-consent').checked;
-  const previous = activeChat();
   const message = { role: 'user', content };
   byId('chat-error').hidden = true;
   waiting = true;
   renderControls();
   try {
-    const response = await fetch('/api/chat', {
+    const send = config.external ? fetch : demoChat;
+    const response = await send('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ externalConsent, messages: [...(previous?.messages.slice(-8) ?? []), message] }),
+      body: JSON.stringify({ externalConsent, messages: [message] }),
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'El chatbot no pudo responder.');
@@ -310,15 +328,12 @@ async function loadChatConfig() {
       signIn.hidden = false;
     }
     voice.setup(config.voiceReady);
-    const consent = byId('external-consent');
-    byId('consent-label').hidden = !config.external || !config.ready;
-    consent.required = config.external && config.ready;
     byId('provider-name').textContent = config.label;
     byId('chat-mode').textContent = !config.ready
       ? 'El proveedor requiere configuración en el servidor.'
       : config.external
         ? 'Proveedor activo: ' + config.label + '.'
-        : 'Demostración local con respuestas de ejemplo.';
+        : 'Demostración con respuestas de ejemplo. Sin conexión a una IA.';
   } catch {
     byId('chat-mode').textContent = 'No se pudo cargar el chatbot. Recarga la página para intentar nuevamente.';
   }

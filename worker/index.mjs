@@ -89,6 +89,8 @@ async function replyFromGroq(env, messages) {
 async function chat(request, env, signedIn, groqReady) {
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
   if (request.headers.get('Origin') !== siteOrigin) return json(403, { error: 'Origen no permitido.' });
+  if (!signedIn) return json(401, { error: 'Inicia sesión con ChatGPT para usar Groq.' });
+  if (!groqReady) return json(503, { error: 'Groq requiere configuración en Sites.' });
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
     return json(415, { error: 'Se esperaba contenido JSON.' });
   }
@@ -100,17 +102,10 @@ async function chat(request, env, signedIn, groqReady) {
   }
   if (!input) return json(413, { error: 'La conversación supera el tamaño permitido.' });
   if (!validMessages(input.messages)) return json(400, { error: 'Revisa el contenido de la conversación.' });
-  if (!signedIn && input.externalConsent === true) return json(401, { error: 'Inicia sesión con ChatGPT para usar Groq.' });
-  if (signedIn && !groqReady) return json(503, { error: 'Groq requiere configuración en Sites.' });
-  if (signedIn && input.externalConsent !== true) return json(400, { error: 'Autoriza el envío de mensajes ficticios a Groq para continuar.' });
+  if (input.messages.length !== 1) return json(409, { error: 'El asistente da una respuesta por conversación.' });
+  if (input.externalConsent !== true) return json(400, { error: 'Autoriza el envío de mensajes ficticios a Groq para continuar.' });
   if (input.messages.some(({ role, content }) => role === 'user' && crisisSignal.test(content))) {
     return json(200, { reply: crisisReply });
-  }
-  if (!signedIn) {
-    const reply = input.messages.length === 1
-      ? 'Podemos ordenar esta situación en tres partes: qué ocurrió, qué te gustaría entender y qué pregunta llevarías a una próxima conversación con un profesional. ¿Cuál quieres explorar primero?'
-      : 'Para continuar la reflexión, prueba formular una pregunta concreta para tu próxima sesión. ¿Qué te gustaría conversar con un profesional?';
-    return json(200, { reply });
   }
   return replyFromGroq(env, input.messages);
 }
