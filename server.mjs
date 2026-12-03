@@ -21,12 +21,22 @@ const pages = new Map([
   ['/app.js', ['app.js', 'text/javascript']],
   ['/professional-model.js', ['professional-model.js', 'text/javascript']],
   ['/persona.js', ['persona.js', 'text/javascript']],
+  ['/demo-chat.js', ['demo-chat.js', 'text/javascript']],
   ['/insights.js', ['insights.js', 'text/javascript']],
   ['/home.js', ['home.js', 'text/javascript']],
   ['/voice.js', ['voice.js', 'text/javascript']],
   ['/favicon.ico', ['favicon.ico', 'image/x-icon']],
   ['/vitairos-m-logo.png', ['vitairos-m-logo.png', 'image/png']],
 ]);
+for (const code of ['1f622', '1f614', '1f610', '1f60c', '1f60a', '1f604']) {
+  for (const suffix of ['', '-final']) {
+    const asset = 'noto-' + code + suffix + '.webp';
+    pages.set('/' + asset, [asset, 'image/webp']);
+  }
+}
+for (const name of ['noto-LICENSE.txt', 'noto-NOTICE.txt']) {
+  pages.set('/' + name, [name, 'text/plain']);
+}
 const port = Number(process.env.PORT ?? 4173);
 
 createServer(async (request, response) => {

@@ -27,7 +27,22 @@ function renderEmotion() {
   const input = byId('emotion-value');
   const value = Number(input.value);
   const emotion = emotionFor(value);
-  byId('emotion-emoji').textContent = emotion.emoji;
+  if (currentView === 'progreso') {
+    const face = byId('emotion-emoji');
+    const code = emotion.emoji.codePointAt(0).toString(16);
+    const source = '/noto-' + code + (reduceEmotionMotion.matches ? '-final' : '') + '.webp';
+    if (face.dataset.source !== source) {
+      face.dataset.source = source;
+      const image = document.createElement('img');
+      image.alt = '';
+      image.width = image.height = 72;
+      image.addEventListener('error', () => {
+        if (face.firstChild === image) face.textContent = emotion.emoji;
+      }, { once: true });
+      face.replaceChildren(image);
+      image.src = source;
+    }
+  }
   byId('emotion-result').textContent = `${emotion.label} (${value})`;
   input.setAttribute('aria-valuetext', `${emotion.label}, ${value} de 100`);
   document.querySelectorAll('[data-emotion-value]').forEach((button) => {
@@ -194,6 +209,7 @@ function showView(moveFocus = false) {
   document.querySelectorAll('[data-view]').forEach((section) => {
     section.hidden = section.dataset.view !== view;
   });
+  if (view === 'progreso') renderEmotion();
   document.querySelectorAll('[data-view-link]').forEach((link) => {
     if (link.dataset.viewLink === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -340,6 +356,8 @@ async function loadChatConfig() {
   renderControls();
 }
 
+const reduceEmotionMotion = matchMedia('(prefers-reduced-motion: reduce)');
+reduceEmotionMotion.addEventListener('change', renderEmotion);
 const voice = initVoice({ message: byId('message'), controlsChanged: renderControls });
 const home = initHome({ state, byId, element, persist, announce, localDay, formatDay, emotionFor, scores });
 window.addEventListener('pagehide', () => voice.cancel());

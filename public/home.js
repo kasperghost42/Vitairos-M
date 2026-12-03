@@ -108,6 +108,7 @@ export function initHome({ state, byId, element, persist, announce, localDay, fo
     byId('trophy-list').replaceChildren(...shown.map(item => {
       const earned = info[item.metric] >= item.target;
       const row = element('li', '', 'trophy' + (earned ? ' earned' : ''));
+      row.dataset.category = item.category;
       const icon = element('span', item.icon, 'trophy-icon');
       icon.setAttribute('aria-hidden', 'true');
       row.append(icon, element('strong', item.title), element('small', earned ? 'Desbloqueado' : 'Por desbloquear'));

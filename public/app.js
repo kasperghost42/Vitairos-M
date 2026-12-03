@@ -130,7 +130,7 @@ function renderIncome() {
   const path = points.map(([x, y], i) => (i ? 'L' : 'M') + x + ',' + y).join(' '), goalY = 224 - 90000 / max * 184;
   const ticks = [0, .5, 1].map(ratio => `<line x1="64" x2="768" y1="${224 - ratio * 184}" y2="${224 - ratio * 184}" stroke="#dcebed"/><text x="53" y="${229 - ratio * 184}" text-anchor="end">${Math.round(max * ratio / 1000)} mil</text>`).join('');
   // SVG markup contains only numeric calculations and validated ISO dates, never notes or names.
-  byId('professional-income-chart').innerHTML = `<svg viewBox="0 0 800 270" role="img" aria-labelledby="income-chart-title income-chart-description"><title id="income-chart-title">Ganancias simuladas de los últimos 12 días</title><desc id="income-chart-description">Montos diarios en pesos chilenos y línea de objetivo de 90 mil pesos. Los valores están disponibles en la tabla de datos.</desc><defs><linearGradient id="income-wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#56b8c6" stop-opacity=".35"/><stop offset="1" stop-color="#56b8c6" stop-opacity=".04"/></linearGradient></defs>${ticks}<path d="${path} L768,224 L64,224 Z" fill="url(#income-wash)"/><line x1="64" x2="768" y1="${goalY}" y2="${goalY}" stroke="#398e80" stroke-dasharray="6 6"/><path d="${path}" fill="none" stroke="#178ba2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4" fill="#178ba2"><title>${data.series[i].date}: ${data.series[i].amount} CLP</title></circle>`).join('')}${data.series.filter((_, i) => i % 2 === 0 || i === 11).map(item => `<text x="${64 + data.series.indexOf(item) * 64}" y="252" text-anchor="middle">${item.date.slice(8)}/${item.date.slice(5, 7)}</text>`).join('')}</svg>`;
+  byId('professional-income-chart').innerHTML = `<svg viewBox="0 0 800 270" role="img" aria-labelledby="income-chart-title income-chart-description"><title id="income-chart-title">Ganancias simuladas de los últimos 12 días</title><desc id="income-chart-description">Montos diarios en pesos chilenos y línea de objetivo de 90 mil pesos. Los valores están disponibles en la tabla de datos.</desc><defs><linearGradient id="income-wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#56b8c6" stop-opacity=".35"/><stop offset="1" stop-color="#56b8c6" stop-opacity=".04"/></linearGradient><clipPath id="income-plot-clip"><rect id="income-plot-reveal" x="60" y="0" width="712" height="270"/></clipPath></defs>${ticks}<path d="${path} L768,224 L64,224 Z" fill="url(#income-wash)" clip-path="url(#income-plot-clip)"/><line x1="64" x2="768" y1="${goalY}" y2="${goalY}" stroke="#398e80" stroke-dasharray="6 6"/><g clip-path="url(#income-plot-clip)"><path d="${path}" fill="none" stroke="#178ba2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${points.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4" fill="#178ba2"><title>${data.series[i].date}: ${data.series[i].amount} CLP</title></circle>`).join('')}</g>${data.series.filter((_, i) => i % 2 === 0 || i === 11).map(item => `<text x="${64 + data.series.indexOf(item) * 64}" y="252" text-anchor="middle">${item.date.slice(8)}/${item.date.slice(5, 7)}</text>`).join('')}</svg>`;
   const values = [['Hoy', data.today], ['Este mes', data.month], ['Pendiente', data.pending]]; statRows('income-totals', values); statRows('earnings-details', values);
   byId('income-data').replaceChildren(...data.series.map(item => { const row = element('tr'); row.append(element('td', format(item.date, true)), element('td', money(item.amount))); return row; }));
 }
@@ -155,3 +155,19 @@ byId('agenda-search').addEventListener('input', renderFullAgenda);
 byId('agenda-status').addEventListener('change', renderFullAgenda);
 byId('download-income').addEventListener('click', () => { const data = incomeData(state.seedDay, today(), state.sessions, appointments, state.statuses), url = URL.createObjectURL(new Blob([incomeCsv(data.series)], { type: 'text/csv;charset=utf-8' })); const link = document.createElement('a'); link.href = url; link.download = 'vitairos-ganancias-demo-' + today() + '.csv'; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
 save(); render();
+
+const incomeChart = byId('professional-income-chart');
+if (incomeChart && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const clip = incomeChart.querySelector('#income-plot-reveal');
+      clip?.animate(
+        [{ width: '4px' }, { width: clip.getAttribute('width') + 'px' }],
+        { duration: 950, easing: 'ease-in-out' },
+      );
+    }
+    observer.disconnect();
+  });
+  observer.observe(incomeChart);
+}
