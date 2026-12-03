@@ -60,7 +60,7 @@ El prototipo está pensado para pruebas en localhost. Antes de usar cuentas o da
 
 La [demo de VITAIROS-M](https://vitairos-m-demo.mellowcurlew8.chatgpt.site/) usa las mismas páginas de `public/`. Para preparar su Worker ejecuta `npm run build:sites`. El resultado queda en `dist/` y se publica desde Sites.
 
-Configura `CHAT_PROVIDER=groq` y el secreto `GROQ_API_KEY` en Sites. El chat alojado requiere iniciar sesión con ChatGPT para enviar mensajes ficticios a Groq. Los visitantes sin sesión pueden usar las respuestas de ejemplo. El dictado por micrófono se prueba en el servidor local.
+Configura `CHAT_PROVIDER=groq` y el secreto `GROQ_API_KEY` en Sites. El chat alojado requiere iniciar sesión con ChatGPT para enviar mensajes ficticios a Groq. Los visitantes sin sesión pueden usar las respuestas de ejemplo. El espacio personal envía un solo mensaje por conversación. El dictado por micrófono se prueba en el servidor local.
 
 ## Referencias
 

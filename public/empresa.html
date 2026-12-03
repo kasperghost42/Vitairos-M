@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Prepara un piloto de VITAIROS-M para tu organización.">
+  <meta name="description" content="Simula el bienestar emocional de grupos de trabajo.">
   <title>Espacio empresa · VITAIROS-M</title>
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/styles.css">
@@ -15,58 +15,75 @@
     <a class="brand" href="/" aria-label="VITAIROS-M, inicio"><img class="official-logo" src="/vitairos-m-logo.png" width="574" height="166" alt="VITAIROS-M · Salud mental digital"></a>
     <nav aria-label="Espacio empresa">
       <a href="/#pruebas">Volver a los perfiles</a>
-      <a href="#piloto">Preparar un piloto</a>
+      <a href="#piloto">Configurar grupos</a>
     </nav>
   </header>
   <main class="dashboard company" id="principal">
-    <section class="welcome">
-      <div>
-        <p class="date">Entorno de prueba</p>
-        <h1>Espacio empresa</h1>
-        <p class="muted">Define el alcance de un piloto de bienestar para tu comunidad.</p>
+    <section class="welcome company-hero" aria-labelledby="company-title">
+      <div class="company-intro">
+        <p class="date">Empresas · Simulación</p>
+        <h1 id="company-title">Clima emocional</h1>
+        <p>Explora ocho semanas de bienestar en tus equipos con registros ficticios.</p>
       </div>
+      <dl class="company-stats" aria-label="Resumen de la simulación">
+        <div><dt>Departamentos</dt><dd id="company-group-count">—</dd></div>
+        <div><dt>Personas simuladas</dt><dd id="company-population">—</dd></div>
+      </dl>
     </section>
-    <div class="personal-grid">
-      <form class="card pane company-form" id="piloto">
-        <h2>Preparar un piloto</h2>
-        <p>Usa datos ficticios para explorar el flujo.</p>
-        <label>Tipo de organización
-          <select name="organization" required>
-            <option value="">Selecciona una opción</option>
-            <option>Empresa</option><option>Institución educativa</option><option>Organización comunitaria</option>
+
+    <div class="company-layout">
+      <form class="card pane" id="piloto">
+        <h2>Configurar grupos</h2>
+        <div id="groups"></div>
+        <button class="button secondary" type="button" id="add">+ Añadir grupo</button>
+        <label>Tipo de prueba
+          <select id="mix">
+            <option value="15">Opiniones cercanas</option>
+            <option value="45" selected>Opiniones variadas</option>
+            <option value="85">Opiniones polarizadas</option>
           </select>
         </label>
-        <label>Tamaño de la comunidad
-          <select name="size" required>
-            <option value="">Selecciona un rango</option>
-            <option>Hasta 50 personas</option><option>De 51 a 250 personas</option><option>Más de 250 personas</option>
-          </select>
-        </label>
-        <label>Objetivo del piloto
-          <select name="objective" required>
-            <option value="">Selecciona un objetivo</option>
-            <option>Facilitar el acceso a orientación</option><option>Explorar una red de apoyo profesional</option><option>Evaluar la participación en un piloto</option>
-          </select>
-        </label>
-        <button class="button primary" type="submit">Preparar resumen</button>
+        <button class="button primary" type="submit">Generar simulación</button>
+        <p role="status" id="notice"></p>
       </form>
-      <section class="card pane company-summary" aria-labelledby="summary-title">
-        <h2 id="summary-title">Resumen del piloto</h2>
-        <p id="pilot-status" role="status">Completa el alcance para generar un resumen en esta página.</p>
-        <dl class="details" id="pilot-summary" hidden>
-          <div><dt>Organización</dt><dd id="pilot-organization"></dd></div>
-          <div><dt>Comunidad</dt><dd id="pilot-size"></dd></div>
-          <div><dt>Objetivo</dt><dd id="pilot-objective"></dd></div>
-        </dl>
-        <p>Revisa el alcance antes de volver a los perfiles de prueba.</p>
-        <a class="button secondary" href="/#pruebas">Ver los otros perfiles</a>
+
+      <section class="card pane company-results" aria-labelledby="company-results">
+        <header class="company-results-header">
+          <h2 id="company-results">Resultados</h2>
+          <div class="company-filters">
+            <label>Grupo<select id="filter"></select></label>
+            <label>Emoción<select id="emotion"></select></label>
+          </div>
+        </header>
+        <div class="company-charts">
+          <section class="company-chart">
+            <h3>Evolución semanal</h3>
+            <p id="metric"></p>
+            <div id="bars"></div>
+          </section>
+          <section class="company-chart">
+            <h3>Distribución emocional</h3>
+            <p>Última semana</p>
+            <div class="distribution">
+              <div id="pie" aria-hidden="true"></div>
+              <strong id="average"></strong>
+              <ul id="legend"></ul>
+            </div>
+          </section>
+        </div>
+        <details class="company-comments">
+          <summary>Comentarios anónimos simulados</summary>
+          <p>Ejemplos de la última semana para la selección actual.</p>
+          <ul id="comments"></ul>
+        </details>
       </section>
     </div>
-    <section class="card pane company-privacy">
-      <h2>Privacidad de la comunidad</h2>
-      <p>El piloto institucional se plantea para explorar el acceso y la participación. La información individual de bienestar y las conversaciones pertenecen al espacio personal.</p>
+
+    <section class="card pane company-support">
+      <h2>Apoyo a los equipos</h2>
+      <p id="support"></p>
+      <p>Consulta de forma voluntaria qué cargas o condiciones conviene ajustar y ofrece un canal confidencial de apoyo psicológico. La urgencia individual requiere evaluación profesional.</p>
     </section>
-    <footer class="dashboard-footer"><span>VITAIROS-M</span><span>Prototipo para usar con datos ficticios.</span></footer>
   </main>
 </body>
 </html>
