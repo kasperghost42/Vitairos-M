@@ -1195,3 +1195,21 @@ html .personal .trophy .trophy-icon {
 html .personal .trophy.earned .trophy-icon {
   box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--trophy-border);
 }
+
+.chat-play {
+  display: block;
+  margin: .45rem 0 0 auto;
+  padding: .35rem .6rem;
+  min-height: 36px;
+  border: 1px solid #9dc9cd;
+  border-radius: 8px;
+  background: #f4fcfb;
+  color: #07594f;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.chat-play:hover { background: #d9f1ed; }
+.chat-audio-settings { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; margin: .65rem 0; }
+.chat-audio-settings label { font-size: .9rem; font-weight: 650; }
+.chat-audio-settings select { min-height: 40px; border: 1px solid #9dc9cd; border-radius: 8px; padding: .35rem .6rem; color: #07594f; background: #f4fcfb; font: inherit; }
+.chat-audio-settings small { color: var(--muted); }

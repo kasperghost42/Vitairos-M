@@ -135,18 +135,117 @@ function renderProgress() {
   home.render();
 }
 
-function renderChat() {
+const synthesizer = window.speechSynthesis;
+const voiceType = byId('chat-voice-type');
+const voiceNamePatterns = {
+  female: /\b(sabina|helena|paulina|m[oó]nica|luciana|paloma|laura|elena|ximena|dalia|beatriz|catalina|female|mujer|femenina)\b/i,
+  male: /\b(jorge|pablo|diego|juan|enrique|raul|raúl|jos[eé]|alvaro|álvaro|luis|mateo|rodrigo|male|hombre|masculina)\b/i,
+};
+const naturalVoice = /natural|premium|enhanced|neural|mejorada|realista/i;
+let activeSpeech;
+
+function preferredSpeechVoice() {
+  const voices = synthesizer.getVoices()
+    .filter(voice => voice.localService && /^es(?:-|$)/i.test(voice.lang))
+    .sort((a, b) => Number(naturalVoice.test(b.name)) - Number(naturalVoice.test(a.name))
+      || Number(/^es-CL$/i.test(b.lang)) - Number(/^es-CL$/i.test(a.lang))
+      || Number(b.default) - Number(a.default));
+  const pattern = voiceNamePatterns[voiceType.value];
+  return pattern ? voices.find(voice => pattern.test(voice.name)) : voices[0];
+}
+
+function updateSpeechSettings() {
+  const voice = preferredSpeechVoice();
+  byId('chat-voice-status').textContent = voice ? 'Voz local · ' + voice.name
+    : 'No se encontró una voz local para esta opción. Puedes elegir Automática o instalar una voz en español.';
+}
+
+function stopSpeech() {
+  if (!activeSpeech) return;
+  const { button } = activeSpeech;
+  activeSpeech = undefined;
+  button.textContent = '▶ Reproducir';
+  synthesizer.cancel();
+}
+
+function playReply(text, button) {
+  stopSpeech();
+  const voice = preferredSpeechVoice();
+  if (!voice) {
+    updateSpeechSettings();
+    return;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  utterance.rate = naturalVoice.test(voice.name) ? 1 : .96;
+  activeSpeech = { utterance, button };
+  button.textContent = '■ Detener';
+  const finish = () => {
+    if (activeSpeech?.utterance !== utterance) return;
+    activeSpeech = undefined;
+    button.textContent = '▶ Reproducir';
+  };
+  utterance.addEventListener('end', finish);
+  utterance.addEventListener('error', () => {
+    if (activeSpeech?.utterance !== utterance) return;
+    finish();
+    announce('No se pudo reproducir la respuesta. Puedes intentarlo con Reproducir.');
+  });
+  try {
+    synthesizer.speak(utterance);
+  } catch {
+    finish();
+    announce('No se pudo reproducir la respuesta.');
+  }
+}
+
+if (synthesizer && typeof window.SpeechSynthesisUtterance === 'function') {
+  byId('chat-audio-settings').hidden = false;
+  try {
+    const storedType = localStorage.getItem('vitairos-m-chat-voice');
+    if (storedType === 'auto' || Object.hasOwn(voiceNamePatterns, storedType)) voiceType.value = storedType;
+  } catch { /* The voice selector also works without browser storage. */ }
+  voiceType.addEventListener('change', () => {
+    stopSpeech();
+    try {
+      localStorage.setItem('vitairos-m-chat-voice', voiceType.value);
+    } catch { /* The selected voice still applies to this page. */ }
+    updateSpeechSettings();
+  });
+  synthesizer.addEventListener('voiceschanged', updateSpeechSettings);
+  updateSpeechSettings();
+}
+
+function renderChat(autoplay = false) {
+  stopSpeech();
   const conversation = activeChat();
   byId('chat-title').textContent = conversation?.title ?? 'Conversación nueva';
   const messages = byId('messages');
-  messages.replaceChildren(...(conversation?.messages ?? []).map(({ role, content }) => {
+  const entries = conversation?.messages ?? [];
+  let latestReply;
+  messages.replaceChildren(...entries.map(({ role, content }) => {
     const row = element('li', '', role === 'user' ? 'chat-user' : 'chat-assistant');
     row.append(element('strong', role === 'user' ? 'Tú' : 'Asistente'), element('p', content));
+    if (role === 'assistant' && synthesizer && typeof window.SpeechSynthesisUtterance === 'function') {
+      const play = element('button', '▶ Reproducir', 'chat-play');
+      play.type = 'button';
+      play.addEventListener('click', () => {
+        if (activeSpeech?.button === play) stopSpeech();
+        else playReply(content, play);
+      });
+      row.append(play);
+      latestReply = { text: content, button: play };
+    }
     return row;
   }));
   messages.scrollTop = messages.scrollHeight;
   byId('empty-chat').hidden = Boolean(conversation);
   renderControls();
+  if (autoplay && latestReply && currentView === 'chat' && !document.hidden) {
+    playReply(latestReply.text, latestReply.button);
+  }
 }
 
 function renderHistory() {
@@ -204,7 +303,10 @@ function showView(moveFocus = false) {
   const view = Object.hasOwn(views, name) ? name : 'inicio';
   if (currentView === view) return;
   home.render();
-  if (currentView === 'chat') voice.cancel();
+  if (currentView === 'chat') {
+    voice.cancel();
+    stopSpeech();
+  }
   currentView = view;
   document.querySelectorAll('[data-view]').forEach((section) => {
     section.hidden = section.dataset.view !== view;
@@ -320,7 +422,7 @@ byId('chat-form').addEventListener('submit', async (event) => {
     state.activeId = conversation.id;
     persist();
     input.value = '';
-    renderChat();
+    renderChat(true);
     renderHistory();
   } catch (error) {
     byId('chat-error').textContent = error instanceof TypeError ? 'No se pudo conectar con el servidor de prueba. Intenta nuevamente.' : error.message;
@@ -360,7 +462,10 @@ const reduceEmotionMotion = matchMedia('(prefers-reduced-motion: reduce)');
 reduceEmotionMotion.addEventListener('change', renderEmotion);
 const voice = initVoice({ message: byId('message'), controlsChanged: renderControls });
 const home = initHome({ state, byId, element, persist, announce, localDay, formatDay, emotionFor, scores });
-window.addEventListener('pagehide', () => voice.cancel());
+window.addEventListener('pagehide', () => {
+  voice.cancel();
+  stopSpeech();
+});
 window.addEventListener('hashchange', () => showView(true));
 renderProgress();
 renderChat();

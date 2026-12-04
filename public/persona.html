@@ -118,6 +118,15 @@
         <section class="card pane chat-pane" data-view="chat" hidden>
           <div class="pane-heading"><h2 id="chat-title">Conversación nueva</h2><button class="button secondary" type="button" id="new-chat">Nueva conversación</button></div>
           <p id="chat-mode">Comprobando el modo del chatbot…</p>
+          <div id="chat-audio-settings" class="chat-audio-settings" hidden>
+            <label for="chat-voice-type">Voz del asistente</label>
+            <select id="chat-voice-type" aria-describedby="chat-voice-status">
+              <option value="female">Femenina</option>
+              <option value="male">Masculina</option>
+              <option value="auto" selected>Automática</option>
+            </select>
+            <small id="chat-voice-status" role="status"></small>
+          </div>
           <a class="button secondary" id="chat-sign-in" target="_top" hidden>Iniciar sesión con ChatGPT para usar Groq</a>
           <p class="chat-note">Usa situaciones inventadas. Recibirás una respuesta por conversación. El siguiente envío abrirá el acceso anticipado de VITAIROS-M. Si hay peligro inmediato, contacta a los servicios locales de emergencia.</p>
           <ol id="messages" class="chat-log" aria-label="Mensajes de la conversación" aria-live="polite"></ol>
