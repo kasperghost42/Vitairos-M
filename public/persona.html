@@ -134,16 +134,13 @@
           <form id="chat-form">
             <label for="message">Mensaje de prueba</label>
             <textarea id="message" name="message" required maxlength="800" rows="3" placeholder="Escribe una situación ficticia"></textarea>
-            <fieldset id="voice-panel" class="voice-panel" hidden>
-              <legend>Dictar mensaje</legend>
-              <label class="external-consent"><input type="checkbox" id="voice-consent"> Autorizo enviar hasta 30 segundos de audio de prueba a Groq para transcribirlo.</label>
-              <div class="entry-actions">
-                <button class="button secondary" id="record-voice" type="button" disabled>Grabar voz</button>
-                <button class="button secondary" id="cancel-voice" type="button" hidden>Cancelar dictado</button>
-              </div>
+            <div id="voice-panel" class="voice-panel dictate-wave" role="group" aria-label="Dictado por voz" hidden>
+              <button class="button secondary" id="record-voice" type="button" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-3 0h6"/></svg><span id="record-voice-label">Dictar mensaje</span></button>
               <p id="voice-status" role="status"></p>
-            </fieldset>
-            <label class="external-consent" id="consent-label" hidden><input type="checkbox" id="external-consent"> Autorizo enviar este mensaje de prueba a <span id="provider-name"></span>.</label>
+              <button class="button secondary" id="cancel-voice" type="button" hidden>Cancelar</button>
+              <span class="dictate-wave-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <label class="external-consent" id="consent-label" hidden><input type="checkbox" id="external-consent" autocomplete="off"> Autorizo enviar a <span id="provider-name"></span> los mensajes de prueba que envíe mientras esta página esté abierta.</label>
             <button class="button primary" id="send-message" type="submit" disabled>Enviar mensaje</button>
             <p id="chat-error" role="alert" hidden></p>
           </form>
@@ -169,6 +166,18 @@
     <form method="dialog" class="dialog-actions">
       <button value="keep" class="button secondary" autofocus>Conservar</button>
       <button value="delete" class="button danger">Eliminar</button>
+    </form>
+  </dialog>
+  <dialog id="voice-privacy" class="compact" aria-labelledby="voice-privacy-title" aria-describedby="voice-privacy-details">
+    <h2 id="voice-privacy-title">Cómo se usa tu audio</h2>
+    <div id="voice-privacy-details" class="voice-privacy-details">
+      <p>Al pulsar <strong>Detener y transcribir</strong> o <strong>Detener y enviar</strong>, VITAIROS-M envía la grabación a Groq Whisper para convertirla en texto. Usa situaciones ficticias.</p>
+      <p>VITAIROS-M procesa el audio en memoria, libera la grabación al terminar y solo guarda texto en el historial. Este flujo no usa tu audio para entrenar modelos.</p>
+      <p>Groq puede retener datos temporalmente por fiabilidad o prevención de abuso, según la configuración de la cuenta. <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noopener noreferrer">Consultar la política de Groq</a>.</p>
+    </div>
+    <form method="dialog" class="dialog-actions">
+      <button class="button secondary" autofocus>Cancelar</button>
+      <button class="button primary" id="voice-privacy-accept" type="button">Aceptar y grabar</button>
     </form>
   </dialog>
   <div id="personal-status" class="toast" role="status"></div>

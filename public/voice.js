@@ -1,25 +1,28 @@
 const recordingTypes = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 const maxRecordingTime = 30_000;
 
-export function initVoice({ message, controlsChanged }) {
+export function initVoice({ message, controlsChanged, send }) {
   const byId = (id) => document.getElementById(id);
   const panel = byId('voice-panel');
   const toggle = byId('record-voice');
   const cancel = byId('cancel-voice');
-  const consent = byId('voice-consent');
+  const label = byId('record-voice-label');
+  const privacy = byId('voice-privacy');
   const status = byId('voice-status');
   const supported = Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined');
   let active;
   let phase = 'idle';
   let ready = false;
   let locked = false;
+  let approved = false;
+  let canSend = false;
 
   function render() {
     toggle.disabled = locked || !ready || !supported
-      || (phase === 'idle' ? !consent.checked : phase !== 'recording');
-    toggle.textContent = phase === 'recording' ? 'Detener y transcribir' : 'Grabar voz';
+      || !['idle', 'recording'].includes(phase);
+    panel.dataset.phase = phase === 'recording' ? 'listening' : phase;
+    label.textContent = phase === 'recording' ? (canSend ? 'Detener y enviar' : 'Detener y transcribir') : 'Dictar mensaje';
     cancel.hidden = phase === 'idle';
-    consent.disabled = locked || phase !== 'idle';
   }
 
   function setPhase(value, notice) {
@@ -40,7 +43,7 @@ export function initVoice({ message, controlsChanged }) {
     session.controller.abort();
     if (session.recorder?.state === 'recording') session.recorder.stop();
     release(session);
-    consent.checked = false;
+    session.chunks.length = 0;
     setPhase('idle', notice);
   }
 
@@ -53,6 +56,7 @@ export function initVoice({ message, controlsChanged }) {
     setPhase('transcribing', 'Transcribiendo con Groq…');
     session.recorder.stop();
     release(session);
+    session.timer = setTimeout(() => finish(session, 'La transcripción no terminó a tiempo. Intenta nuevamente.'), 30000);
   }
 
   async function transcribe(session) {
@@ -75,21 +79,24 @@ export function initVoice({ message, controlsChanged }) {
       const tooLong = message.value.length > message.maxLength;
       finish(session, tooLong
         ? 'Transcripción lista. Acorta el mensaje a 800 caracteres antes de enviarlo.'
-        : 'Transcripción lista. Puedes editarla antes de enviar.');
-      message.focus();
+        : canSend ? 'Enviando el texto al chat…' : 'Texto listo. Autoriza el envío y pulsa Enviar mensaje.');
+      if (!tooLong && canSend && !locked) send();
+      else message.focus();
     } catch (error) {
       finish(session, error instanceof TypeError ? 'No se pudo conectar con el servidor.' : error.message);
     }
   }
 
   async function record() {
-    if (phase !== 'idle' || toggle.disabled) return;
+    if (phase !== 'idle' || toggle.disabled || !approved) return;
     const session = { chunks: [], controller: new AbortController() };
     active = session;
     setPhase('opening', 'Esperando permiso para usar el micrófono…');
+    session.timer = setTimeout(() => finish(session, 'El micrófono no inició. Revisa el permiso e intenta nuevamente.'), 12000);
     try {
       session.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (active !== session) return release(session);
+      clearTimeout(session.timer);
       const mimeType = recordingTypes.find((type) => MediaRecorder.isTypeSupported(type));
       if (!mimeType) throw new Error('El navegador no ofrece un formato de audio compatible.');
       const recorder = new MediaRecorder(session.stream, { mimeType });
@@ -104,8 +111,8 @@ export function initVoice({ message, controlsChanged }) {
       });
       recorder.addEventListener('error', () => finish(session, 'No se pudo grabar el audio.'));
       recorder.start();
-      session.timer = setTimeout(() => stop(session), maxRecordingTime);
-      setPhase('recording', 'Grabando. Pulsa Detener y transcribir cuando termines.');
+      session.timer = setTimeout(() => finish(session, 'La grabación alcanzó 30 segundos y se descartó. Intenta con un mensaje más breve.'), maxRecordingTime);
+      setPhase('recording', 'Grabando. Usa el botón para detener y transcribir. Máximo 30 segundos.');
       toggle.focus();
     } catch (error) {
       const notice = error.name === 'NotAllowedError' ? 'No se concedió permiso para usar el micrófono.'
@@ -115,35 +122,38 @@ export function initVoice({ message, controlsChanged }) {
     }
   }
 
-  consent.addEventListener('change', render);
+  byId('voice-privacy-accept').addEventListener('click', () => {
+    approved = true;
+    privacy.close();
+    void record();
+  });
   toggle.addEventListener('click', () => {
     if (phase === 'recording') stop(active);
+    else if (!approved) privacy.showModal();
     else void record();
   });
   cancel.addEventListener('click', () => {
     if (active) finish(active, 'Grabación o transcripción cancelada.');
-    consent.focus();
+    toggle.focus();
   });
 
   return {
     get busy() { return phase !== 'idle'; },
-    setup(available) {
+    setup(available, signInRequired) {
       ready = available;
-      panel.hidden = !ready;
-      consent.hidden = !supported;
-      if (ready && !supported) status.textContent = 'El micrófono no está disponible en este navegador.';
+      status.textContent = signInRequired ? 'Inicia sesión con ChatGPT para usar el dictado.'
+        : !ready ? 'La transcripción con Groq no está configurada.'
+        : !supported ? 'El micrófono no está disponible en este navegador.'
+          : 'El audio se envía a Groq solo al confirmar la transcripción.';
       render();
     },
-    lock(value) {
+    lock(value, allowedToSend) {
       locked = value;
+      canSend = allowedToSend;
       render();
     },
     cancel() {
       if (active) finish(active, 'Grabación o transcripción cancelada.');
-      else {
-        consent.checked = false;
-        render();
-      }
     },
   };
 }

@@ -1213,3 +1213,41 @@ html .personal .trophy.earned .trophy-icon {
 .chat-audio-settings label { font-size: .9rem; font-weight: 650; }
 .chat-audio-settings select { min-height: 40px; border: 1px solid #9dc9cd; border-radius: 8px; padding: .35rem .6rem; color: #07594f; background: #f4fcfb; font: inherit; }
 .chat-audio-settings small { color: var(--muted); }
+
+/* Dictado · Onda */
+.personal .dictate-wave {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem;
+  padding: .85rem;
+  border-radius: 14px;
+  background: linear-gradient(118deg, #103c53, #07594f);
+}
+.personal .dictate-wave #voice-status {
+  flex: 1 1 13rem;
+  color: #edf9fa;
+  margin: 0;
+  font-size: .9rem;
+}
+.personal .dictate-wave .button { min-height: 44px; }
+.personal .dictate-wave #record-voice { display: inline-flex; gap: .45rem; align-items: center; background: #c7eee0; color: #103438; cursor: pointer; }
+.personal .dictate-wave #record-voice:disabled { cursor: default; }
+.voice-privacy-details { display: grid; gap: .65rem; margin-block: .75rem; line-height: 1.5; }
+.personal .dictate-wave :focus-visible { outline-color: #a9eedb; }
+.dictate-wave-bars { display: none; }
+.dictate-wave[data-phase="listening"] .dictate-wave-bars {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(5px, 2vw, 15px);
+  height: 38px;
+}
+.dictate-wave-bars i { width: 4px; height: 18px; border-radius: 2px; background: #a9eedb; }
+.dictate-wave-bars i:nth-child(even) { height: 30px; }
+@media (prefers-reduced-motion: no-preference) {
+  .dictate-wave[data-phase="listening"] .dictate-wave-bars i { animation: dictate-wave .55s ease-in-out 8 alternate; }
+  .dictate-wave[data-phase="listening"] .dictate-wave-bars i:nth-child(even) { animation-delay: .18s; }
+  @keyframes dictate-wave { from { scale: 1 .45; } to { scale: 1 1; } }
+}

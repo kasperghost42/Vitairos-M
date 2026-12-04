@@ -339,8 +339,8 @@ function renderControls() {
   consent.required = needsConsent;
   consent.disabled = busy || !needsConsent;
   byId('consent-label').hidden = !needsConsent;
-  byId('voice-panel').hidden = continuing || !config?.voiceReady;
-  voice.lock(waiting || continuing);
+  byId('voice-panel').hidden = continuing || !config?.ready;
+  voice.lock(waiting || continuing || !config?.ready, !needsConsent || consent.checked);
 }
 
 byId('emotion-value').addEventListener('input', renderEmotion);
@@ -369,7 +369,6 @@ byId('checkin-form').addEventListener('submit', (event) => {
 byId('new-chat').addEventListener('click', () => {
   state.activeId = null;
   byId('message').value = '';
-  byId('external-consent').checked = false;
   byId('chat-error').hidden = true;
   persist();
   renderChat();
@@ -429,7 +428,6 @@ byId('chat-form').addEventListener('submit', async (event) => {
     byId('chat-error').hidden = false;
   } finally {
     waiting = false;
-    byId('external-consent').checked = false;
     renderControls();
     if (currentView === 'chat') input.focus();
   }
@@ -445,7 +443,7 @@ async function loadChatConfig() {
       signIn.href = config.signInPath;
       signIn.hidden = false;
     }
-    voice.setup(config.voiceReady);
+    voice.setup(config.voiceReady, Boolean(config.signInPath));
     byId('provider-name').textContent = config.label;
     byId('chat-mode').textContent = !config.ready
       ? 'El proveedor requiere configuración en el servidor.'
@@ -460,7 +458,9 @@ async function loadChatConfig() {
 
 const reduceEmotionMotion = matchMedia('(prefers-reduced-motion: reduce)');
 reduceEmotionMotion.addEventListener('change', renderEmotion);
-const voice = initVoice({ message: byId('message'), controlsChanged: renderControls });
+const voice = initVoice({ message: byId('message'), controlsChanged: renderControls, send: () => byId('chat-form').requestSubmit() });
+byId('external-consent').addEventListener('change', renderControls);
+byId('external-consent').checked = false;
 const home = initHome({ state, byId, element, persist, announce, localDay, formatDay, emotionFor, scores });
 window.addEventListener('pagehide', () => {
   voice.cancel();

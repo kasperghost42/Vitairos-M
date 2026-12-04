@@ -50,6 +50,7 @@ export async function handleTranscription(request, response) {
 
   const form = new FormData();
   form.set('file', new Blob(chunks, { type }), 'grabacion.' + extension);
+  chunks.length = 0;
   form.set('model', 'whisper-large-v3-turbo');
   form.set('language', 'es');
   form.set('response_format', 'json');
@@ -77,6 +78,7 @@ export async function handleTranscription(request, response) {
       return send(502, { error: 'No se pudo completar la transcripción. Intenta nuevamente.' });
     }
   } finally {
+    form.delete('file');
     response.off('close', abortOnClose);
   }
 }
